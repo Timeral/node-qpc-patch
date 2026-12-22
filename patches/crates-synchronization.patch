@@ -1,0 +1,13 @@
+diff --git a/deps/crates/crates.gyp b/deps/crates/crates.gyp
+--- a/deps/crates/crates.gyp
++++ b/deps/crates/crates.gyp
+@@ -64,7 +64,8 @@
+           ['OS=="win"', {
+             'libraries': [
+               '-lntdll',
+-              '-luserenv'
++              '-luserenv',
++              '-lsynchronization'
+             ],
+           }],
+         ],
