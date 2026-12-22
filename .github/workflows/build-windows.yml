@@ -23,9 +23,9 @@ jobs:
           tar -xzf $archive
           Rename-Item -LiteralPath "node-$version" -NewName 'node-src'
 
-      - name: Apply libuv QPC clamp
+      - name: Apply libuv QPC clamp and synchronization link
         shell: pwsh
-        run: python scripts/apply_patch.py node-src/deps/uv/src/win/core.c
+        run: python scripts/apply_patch.py node-src
 
       - name: Build Node.js x64 Release
         shell: cmd
