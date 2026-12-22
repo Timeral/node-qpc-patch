@@ -1,0 +1,49 @@
+name: build-windows-x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Node.js source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = 'v26.13.0'
+          $archive = 'node-src.tar.gz'
+          Invoke-WebRequest -Uri "https://nodejs.org/dist/$version/node-$version.tar.gz" -OutFile $archive
+          tar -xzf $archive
+          Rename-Item -LiteralPath "node-$version" -NewName 'node-src'
+
+      - name: Apply libuv QPC clamp
+        shell: pwsh
+        run: python scripts/apply_patch.py node-src/deps/uv/src/win/core.c
+
+      - name: Build Node.js x64 Release
+        shell: cmd
+        working-directory: node-src
+        run: call vcbuild.bat release x64 vs2022 nonpm openssl-no-asm no-cctest
+
+      - name: Verify node.exe
+        shell: pwsh
+        working-directory: node-src
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path 'Release/node.exe')) { throw 'Release/node.exe was not produced' }
+          .\Release\node.exe -e "console.log(process.version, process.versions.uv, process.arch)"
+
+      - name: Upload node.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-v26.13.0-win-x64-qpc
+          path: node-src/Release/node.exe
+          if-no-files-found: error
+          retention-days: 14
